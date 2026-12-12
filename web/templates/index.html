@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel AI — Proactive Content Moderation Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div class="brand-name">Sentinel AI</div>
+          <div class="brand-sub">DS467A · Team 37 · Content Moderation</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="url">
+          <span class="nav-ico">🌐</span>
+          <span class="bi-stack">
+            <span class="bi-en">URL Comment Scanner</span>
+            <span>Quét Link Bài Viết</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="live">
+          <span class="nav-ico">💬</span>
+          <span class="bi-stack">
+            <span class="bi-en">Proactive Live Feed</span>
+            <span>Live Feed Chủ Động</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="csv">
+          <span class="nav-ico">📂</span>
+          <span class="bi-stack">
+            <span class="bi-en">Batch CSV Scanner</span>
+            <span>Quét Hàng Loạt (CSV)</span>
+          </span>
+        </button>
+        <button class="nav-item" data-view="queue">
+          <span class="nav-ico">📋</span>
+          <span class="bi-stack">
+            <span class="bi-en">Moderator Queue</span>
+            <span>Hàng Đợi Kiểm Duyệt</span>
+          </span>
+          <span class="nav-badge" id="navQueueBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="eval">
+          <span class="nav-ico">📊</span>
+          <span class="bi-stack">
+            <span class="bi-en">Evaluation & Bias Audit</span>
+            <span>Đánh Giá & Thiên Kiến</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">
+          <span class="bi-en">Model Status</span>
+          Trạng thái mô hình
+        </div>
+        <div id="modelStatusPill" class="status-pill loading">Checking… / Đang kiểm tra…</div>
+        <div class="field-group">
+          <label for="modelMode">Scoring mode · Chế độ chấm điểm</label>
+          <select id="modelMode" class="select-dark">
+            <option value="auto">Auto / Tự động</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">
+          <span class="bi-en">3-Tier Risk Policy</span>
+          Chính sách 3 mức rủi ro
+        </div>
+        <div class="slider-group">
+          <div class="slider-head">
+            <span>🟡 Review · Cần duyệt</span>
+            <strong id="reviewThrVal">0.40</strong>
+          </div>
+          <input type="range" id="reviewThr" min="0.10" max="0.80" step="0.05" value="0.40" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-head">
+            <span>🔴 Auto-hide · Tự ẩn</span>
+            <strong id="blockThrVal">0.75</strong>
+          </div>
+          <input type="range" id="blockThr" min="0.20" max="0.95" step="0.05" value="0.75" />
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="blurToggle" />
+          <span class="bi-stack">
+            <span class="bi-en">Blur high-risk comments</span>
+            <span>Làm mờ bình luận độc hại cao</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-btn">🌙 Dark Mode · Giao diện tối</button>
+        <div class="ethics-note">
+          Dự đoán AI chỉ hỗ trợ người kiểm duyệt, không phải phán quyết cuối cùng.
+          <span class="ethics-en">AI predictions assist human moderators and are not final verdicts.</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">
+            <span class="bi-en">URL Comment Scanner</span>
+            Quét Link Bài Viết
+          </h1>
+          <p id="pageSubtitle">
+            Tự động trích xuất bình luận từ URL bài viết, phát hiện độc hại chủ động và cảnh báo thiên kiến định danh.
+            <span class="sub-en">Automatically extract comments from article URLs, detect toxicity proactively, and flag identity bias.</span>
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <span class="chip" id="topModelChip">Jigsaw · DistilBERT vs Baseline</span>
+        </div>
+      </header>
+
+      <!-- Demo Warning Banner (shown only if no trained checkpoint found) -->
+      <div id="demoBanner" class="demo-banner hidden">
+        <span>⚠️</span>
+        <div>
+          <strong>Demo Heuristic Mode · Đang chạy chế độ Demo Heuristic</strong> — chưa tìm thấy model trong <code>models/</code>.
+          Toàn bộ giao diện hoạt động bình thường; khi chép <code>models/</code> vào repo, hệ thống sẽ tự động dùng điểm số DistilBERT & Baseline thật.
+          <div class="sub-en">No trained model found in <code>models/</code> yet. Copy trained artifacts in to enable real model scoring.</div>
+        </div>
+      </div>
+
+      <!-- VIEW 1: URL Scanner -->
+      <section class="view active" id="view-url">
+        <div class="hero-card">
+          <div class="hero-kicker">PROACTIVE URL MODERATION · KIỂM DUYỆT CHỦ ĐỘNG TỪ LINK</div>
+          <h2 style="margin-bottom:0.9rem;">
+            <span class="bi-en" style="display:block;">Paste an article link to scan all comments</span>
+            Dán link bài viết để quét toàn bộ bình luận
+          </h2>
+          <form id="urlForm" class="url-bar">
+            <input type="url" id="urlInput" placeholder="https://news.ycombinator.com/item?id=... or https://en.wikipedia.org/wiki/Talk:..." required />
+            <input type="number" id="urlMax" min="5" max="100" value="25" title="Max comments / Số bình luận tối đa" />
+            <button type="submit" class="btn btn-primary" id="urlScanBtn">🔍 Scan · Quét ngay</button>
+          </form>
+          <div class="sample-row">
+            <span class="sample-label">Quick offline demo · Demo nhanh:</span>
+            <div id="sampleButtons" class="sample-buttons"></div>
+          </div>
+        </div>
+
+        <div id="urlResultsWrap" class="hidden">
+          <div class="section-head">
+            <div>
+              <h3 id="urlResultTitle"></h3>
+              <p id="urlResultMeta" class="muted"></p>
+            </div>
+            <div class="toolbar">
+              <div class="filter-pills" id="urlFilters">
+                <button class="pill active" data-filter="all">All · Tất cả</button>
+                <button class="pill" data-filter="block">🔴 High risk · Độc hại</button>
+                <button class="pill" data-filter="review">🟡 Review · Cần duyệt</button>
+                <button class="pill" data-filter="safe">🟢 Safe · An toàn</button>
+                <button class="pill" data-filter="bias">⚠️ Bias Watch</button>
+              </div>
+              <button class="btn btn-ghost" id="urlExportBtn">⬇️ Export · Xuất CSV</button>
+            </div>
+          </div>
+          <div class="kpi-grid" id="urlKpis"></div>
+          <div id="urlCommentsList" class="comment-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Live Comment Feed -->
+      <section class="view" id="view-live">
+        <div class="panel post-card">
+          <div class="post-meta">
+            <span class="avatar">CD</span>
+            <div>
+              <strong>Community Discussion · Bài đăng mô phỏng</strong>
+              <div class="muted">3-tier proactive moderation active · Đang bật kiểm duyệt chủ động 3 mức rủi ro</div>
+            </div>
+          </div>
+          <p class="post-body">“Should platforms automatically hide toxic comments, or keep human moderators in the loop to prevent identity-bias errors?”</p>
+          <form id="liveForm" class="composer">
+            <input type="text" id="liveInput" placeholder="Type an English comment for instant moderation · Nhập bình luận tiếng Anh..." />
+            <button type="submit" class="btn btn-primary">Send · Gửi</button>
+            <button type="button" class="btn btn-accent" id="streamBtn">▶️ Stream 3 · Đổ mẫu</button>
+            <button type="button" class="btn btn-ghost" id="clearFeedBtn">Clear · Xóa</button>
+          </form>
+        </div>
+
+        <div id="liveFeedback" class="hidden"></div>
+        <div class="kpi-grid" id="liveKpis"></div>
+        <div id="liveCommentsList" class="comment-list">
+          <div class="empty-state">
+            Bấm <strong>▶️ Stream 3 · Đổ mẫu</strong> hoặc gửi bình luận mới để xem hệ thống phân loại tức thì.
+            <span class="sub-en">Click Stream 3 or post a new comment to see real-time auto-moderation.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Batch CSV -->
+      <section class="view" id="view-csv">
+        <div class="panel">
+          <form id="csvForm" class="csv-form">
+            <label class="dropzone" for="csvFile">
+              <div class="drop-ico">📄</div>
+              <div class="drop-title" id="csvFileName">Drop or select a .csv file · Chọn hoặc kéo thả file .csv</div>
+              <div class="muted">Auto-detects <code>comment_text</code>, <code>comment</code>, <code>text</code>, <code>content</code>… · Tự động nhận cột văn bản (max 500 rows/dòng)</div>
+              <input type="file" id="csvFile" accept=".csv" hidden />
+            </label>
+            <div class="csv-controls">
+              <div class="field-inline">
+                <label for="csvMaxRows">Max rows · Số dòng tối đa</label>
+                <input type="number" id="csvMaxRows" min="1" max="500" value="100" />
+              </div>
+              <button type="submit" class="btn btn-primary" id="csvScanBtn">🚀 Scan CSV · Bắt đầu quét</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="csvResultsWrap" class="hidden">
+          <div class="kpi-grid" id="csvKpis"></div>
+          <div class="panel">
+            <div class="section-head compact">
+              <h3>Risk Distribution <span class="bi-en-inline">· Phân bố mức rủi ro</span></h3>
+              <button class="btn btn-ghost" id="csvExportBtn">⬇️ Download · Tải CSV</button>
+            </div>
+            <div id="csvChart" class="hbar-chart"></div>
+          </div>
+          <div class="panel table-wrap">
+            <table class="data-table" id="csvTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>P(toxic)</th>
+                  <th>Risk · Mức rủi ro</th>
+                  <th>Bias Watch</th>
+                  <th>Comment · Nội dung</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Moderator Queue -->
+      <section class="view" id="view-queue">
+        <div class="panel">
+          <div class="section-head compact">
+            <div>
+              <h3>Pending Human Review <span class="bi-en-inline">· Hàng đợi cần người kiểm duyệt</span></h3>
+              <p class="muted">
+                Flagged 🟡/🔴 comments from URL Scanner, Live Feed, and CSV appear here automatically.
+                <span class="sub-en">Mọi bình luận bị gắn cờ sẽ được gom tự động về đây (Human-in-the-Loop).</span>
+              </p>
+            </div>
+            <span class="chip" id="queueCountChip">0 items · 0 mục</span>
+          </div>
+          <div id="queueList" class="comment-list">
+            <div class="empty-state">🎉 Queue is empty! · Hàng đợi hiện đang trống!</div>
+          </div>
+        </div>
+
+        <div class="panel table-wrap">
+          <h3 style="margin-bottom:0.8rem;">Moderation History <span class="bi-en-inline">· Lịch sử quyết định</span></h3>
+          <table class="data-table" id="historyTable">
+            <thead>
+              <tr>
+                <th>Time · Thời gian</th>
+                <th>Source · Nguồn</th>
+                <th>Author · Tác giả</th>
+                <th>P(toxic)</th>
+                <th>Bias</th>
+                <th>Decision · Quyết định</th>
+                <th>Comment · Nội dung</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="7" class="muted" style="text-align:center;">No decisions yet · Chưa có quyết định nào trong phiên này.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Evaluation & Bias -->
+      <section class="view" id="view-eval">
+        <div id="evalSourceNote" class="info-strip"></div>
+        <div class="kpi-grid four" id="evalKpis"></div>
+        <div class="two-col">
+          <div class="panel">
+            <h3 style="margin-bottom:0.9rem;">Model Comparison <span class="bi-en-inline">· So sánh mô hình</span></h3>
+            <table class="data-table" id="evalMetricsTable">
+              <thead>
+                <tr>
+                  <th>Model · Mô hình</th>
+                  <th>Macro-F1</th>
+                  <th>ROC-AUC</th>
+                  <th>Toxic F1</th>
+                  <th>FN</th>
+                  <th>FP</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="panel">
+            <h3 style="margin-bottom:0.9rem;">Identity Bias FPR (%) <span class="bi-en-inline">· Thiên kiến định danh</span></h3>
+            <p class="muted" style="margin-top:-0.5rem; margin-bottom:0.9rem;">
+              False-positive rate on non-toxic comments containing identity keywords.
+              <span class="sub-en">Tỷ lệ báo nhầm trên bình luận lành tính theo nhóm từ khóa định danh.</span>
+            </p>
+            <div id="biasChart" class="bias-chart"></div>
+          </div>
+        </div>
+        <div id="evalFiguresWrap" class="hidden panel">
+          <h3 style="margin-bottom:0.9rem;">Evaluation Figures <span class="bi-en-inline">· Biểu đồ thực nghiệm từ <code>results/figures/</code></span></h3>
+          <div class="fig-grid" id="evalFigures"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

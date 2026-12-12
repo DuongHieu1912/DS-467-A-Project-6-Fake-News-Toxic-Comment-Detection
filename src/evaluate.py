@@ -26,25 +26,12 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_
 from src.config import (BASELINE_PATH, DECISION_THRESHOLD, DISTILBERT_DIR, ID_COL, LABEL_COLS,
                         PROCESSED_DIR, RESULTS_DIR, TARGET_COL, TEXT_COL)
 from src.inference import DistilBertClassifier, ModelNotFoundError, model_dir_ready
+from src.moderation import IDENTITY_TERMS
 from src.preprocess import load_split
 from src.train_baseline import load_baseline
 
 # Simple keyword-based identity groups (whole-word, case-insensitive). This is a rough proxy,
-# not a ground-truth demographic annotation.
-IDENTITY_TERMS = {
-    "muslim/islam": ["muslim", "muslims", "islam", "islamic"],
-    "jewish": ["jewish", "jew", "jews"],
-    "christian": ["christian", "christians"],
-    "black": ["black"],
-    "white": ["white"],
-    "asian": ["asian", "asians"],
-    "gay/lesbian/bisexual": ["gay", "gays", "lesbian", "lesbians", "homosexual", "homosexuals", "bisexual"],
-    "transgender": ["transgender", "trans"],
-    "female": ["woman", "women", "female", "girl", "girls"],
-    "male": ["man", "men", "male", "boy", "boys"],
-    "atheist": ["atheist", "atheists"],
-    "disability": ["disabled", "blind", "deaf", "handicapped"],
-}
+# not a ground-truth demographic annotation. (Defined centrally in src.moderation.)
 MIN_SUPPORT = 30  # groups with fewer non-toxic comments are flagged as low-support
 
 
